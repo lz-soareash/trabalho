@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CI/CD e Automação de Software</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* DESIGN CORE */
+        * { box-sizing: border-box; }
+        body { 
+            background-color: #020617; 
+            margin: 0; 
+            padding: 0; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .slide-container {
+            width: 1280px;
+            height: 720px;
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            position: relative;
+            overflow: hidden;
+            display: none; /* Controlado via JS */
+            flex-direction: column;
+            padding: 60px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .slide-container.active { display: flex; }
+
+        /* DECORAÇÃO VISUAL */
+        .slide-container::before {
+            content: '';
+            position: absolute;
+            top: -100px;
+            right: -100px;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(45, 212, 191, 0.1) 0%, transparent 70%);
+            z-index: 0;
+        }
+
+        h1, h2, h3 { font-family: 'Urbanist', sans-serif; margin: 0; z-index: 1; }
+        h1 { font-size: 80px; font-weight: 700; color: #2dd4bf; letter-spacing: -2px; }
+        h2.slide-title { font-size: 44px; font-weight: 600; color: #f8fafc; margin-bottom: 40px; border-left: 6px solid #2dd4bf; padding-left: 20px; }
+        p, li { font-size: 22px; line-height: 1.5; color: #cbd5e1; }
+
+        .content-area { flex-grow: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; z-index: 1; }
+
+        /* LAYOUTS */
+        .title-layout { text-align: center; justify-content: center; align-items: center; height: 100%; }
+        .title-layout p { font-size: 32px; color: #94a3b8; margin-top: 20px; max-width: 900px; }
+
+        .two-column { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; width: 100%; }
+        .visual-wrapper { border-radius: 20px; overflow: hidden; border: 1px solid rgba(45, 212, 191, 0.2); height: 450px; background: #1e293b; display: flex; justify-content: center; align-items: center; position: relative; }
+        
+        .tiled-content { display: flex; gap: 25px; width: 100%; }
+        .tile { flex: 1; background: #1e293b; padding: 35px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.05); }
+        .tile .icon { font-size: 44px; color: #2dd4bf; margin-bottom: 20px; }
+        .tile h3 { font-size: 26px; margin-bottom: 12px; color: #f8fafc; }
+
+        .bullet-list { list-style: none; padding: 0; }
+        .bullet-list li { position: relative; padding-left: 50px; margin-bottom: 20px; }
+        .bullet-list i { position: absolute; left: 0; top: 4px; color: #2dd4bf; font-size: 24px; }
+        .bullet-list strong { color: #2dd4bf; font-weight: 600; }
+
+        .table-layout table { width: 100%; border-collapse: collapse; background: rgba(30, 41, 59, 0.5); border-radius: 16px; overflow: hidden; }
+        .table-layout th, .table-layout td { padding: 22px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .table-layout th { background: #2dd4bf; color: #0f172a; font-weight: 700; font-size: 22px; }
+
+        .timeline-layout { display: flex; justify-content: space-between; position: relative; margin-top: 80px; padding: 0 40px; }
+        .timeline-line { position: absolute; top: 50%; left: 0; right: 0; height: 3px; background: rgba(45, 212, 191, 0.3); z-index: 0; }
+        .timeline-item { flex: 1; text-align: center; position: relative; z-index: 1; }
+        .timeline-marker { width: 20px; height: 20px; background: #2dd4bf; border-radius: 50%; margin: 0 auto; border: 4px solid #0f172a; box-shadow: 0 0 15px #2dd4bf; }
+        .timeline-content { position: absolute; width: 180px; left: 50%; transform: translateX(-50%); }
+        .timeline-item:nth-child(odd) .timeline-content { bottom: 40px; }
+        .timeline-item:nth-child(even) .timeline-content { top: 40px; }
+
+        /* SVG ANIMATIONS */
+        .svg-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #111827; }
+        .illustration { width: 70%; height: auto; }
+
+        /* CONTROLES */
+        .controls { position: fixed; bottom: 30px; right: 40px; display: flex; gap: 15px; z-index: 1000; }
+        .nav-btn { background: rgba(45, 212, 191, 0.15); border: 1px solid #2dd4bf; color: #2dd4bf; width: 50px; height: 50px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all 0.3s; }
+        .nav-btn:hover { background: #2dd4bf; color: #0f172a; transform: scale(1.1); }
+        .slide-counter { position: fixed; bottom: 45px; left: 50%; transform: translateX(-50%); color: #64748b; font-size: 14px; font-weight: 500; }
+
+        /* BOTÃO DE DOWNLOAD (PARA O ALUNO) */
+        .download-trigger {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #2dd4bf;
+            color: #0f172a;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            z-index: 2000;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- BOTÃO PARA DESCARREGAR -->
+<button class="download-trigger" id="downloadBtn">
+    <i class="fa-solid fa-download"></i> Descarregar Apresentação (.html)
+</button>
+
+<!-- SLIDE 1: Título -->
+<div class="slide-container active" id="slide1">
+    <div class="title-layout">
+        <h1>CI/CD & Automação</h1>
+        <p>Acelerando o desenvolvimento de software com qualidade e precisão</p>
+        <div style="margin-top: 50px; color: #2dd4bf; font-weight: 600; opacity: 0.8;">Apresentação Escolar</div>
+    </div>
+</div>
+
+<!-- SLIDE 2: O que é CI -->
+<div class="slide-container" id="slide2">
+    <h2 class="slide-title">O que é CI (Integração Contínua)?</h2>
+    <div class="content-area">
+        <div class="two-column">
+            <div>
+                <p>É um processo automatizado que aumenta a velocidade do desenvolvimento garantindo um código limpo em cada etapa.</p>
+                <ul class="bullet-list" style="margin-top: 30px;">
+                    <li><i class="fa-solid fa-code-branch"></i> <strong>Frequência:</strong> Desenvolvedores fazem commits constantes.</li>
+                    <li><i class="fa-solid fa-microscope"></i> <strong>Verificação:</strong> Sistemas de segurança checam ramificações automaticamente.</li>
+                    <li><i class="fa-solid fa-hand-holding-heart"></i> <strong>Prevenção:</strong> Erros são percebidos antes que o sistema caia.</li>
+                </ul>
+            </div>
+            <div class="visual-wrapper">
+                <i class="fa-solid fa-laptop-code" style="font-size: 180px; color: #2dd4bf; opacity: 0.5;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 3: O que é CD -->
+<div class="slide-container" id="slide3">
+    <h2 class="slide-title">O que é CD (Entrega Contínua)?</h2>
+    <div class="content-area">
+        <div class="two-column">
+            <div>
+                <p>Garante que o código receba atualizações continuamente para o sistema, automatizando as fases finais.</p>
+                <ul class="bullet-list" style="margin-top: 30px;">
+                    <li><i class="fa-solid fa-vial-circle-check"></i> Automatiza testes, configuração e envio.</li>
+                    <li><i class="fa-solid fa-clock-rotate-left"></i> Permite lançamentos rápidos e seguros.</li>
+                    <li><i class="fa-solid fa-shield-virus"></i> Reduz drasticamente a margem de erros humanos.</li>
+                </ul>
+            </div>
+            <div class="visual-wrapper">
+                <div class="svg-container">
+                    <svg class="illustration" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="200" cy="150" r="100" fill="none" stroke="rgba(45, 212, 191, 0.2)" stroke-width="2" stroke-dasharray="10 5" />
+                        <g transform="translate(170, 110)">
+                            <animateTransform attributeName="transform" type="translate" values="170 110; 170 100; 170 110" dur="2s" repeatCount="indefinite" />
+                            <path d="M30 0 C50 0 60 40 60 80 L0 80 C0 40 10 0 30 0" fill="#2dd4bf" />
+                            <circle cx="30" cy="30" r="8" fill="#0f172a" />
+                            <path d="M15 80 L30 110 L45 80 Z" fill="#f43f5e">
+                                <animate attributeName="d" values="M15 80 L30 110 L45 80 Z; M15 80 L30 120 L45 80 Z; M15 80 L30 110 L45 80 Z" dur="0.2s" repeatCount="indefinite" />
+                            </path>
+                        </g>
+                        <text x="200" y="270" font-family="Urbanist" font-size="18" fill="#2dd4bf" text-anchor="middle" font-weight="700">ENTREGA AUTOMATIZADA</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 4: Ferramentas -->
+<div class="slide-container" id="slide4">
+    <h2 class="slide-title">Ferramentas de Automação</h2>
+    <div class="content-area">
+        <p style="margin-bottom: 40px; text-align: center;">As plataformas mais utilizadas para orquestrar o fluxo CI/CD:</p>
+        <div class="tiled-content">
+            <div class="tile">
+                <div class="icon"><i class="fa-brands fa-jenkins"></i></div>
+                <h3>Jenkins</h3>
+                <p>Referência em servidores de automação open-source.</p>
+            </div>
+            <div class="tile">
+                <div class="icon"><i class="fa-brands fa-github"></i></div>
+                <h3>GitHub Actions</h3>
+                <p>Integração total com o repositório de código.</p>
+            </div>
+            <div class="tile">
+                <div class="icon"><i class="fa-brands fa-gitlab"></i></div>
+                <h3>GitLab CI/CD</h3>
+                <p>Pipeline robusto e nativo para times DevOps.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 5: Automação de Testes -->
+<div class="slide-container" id="slide5">
+    <h2 class="slide-title">Pilares da Automação de Testes</h2>
+    <div class="content-area">
+        <div class="tiled-content">
+            <div class="tile">
+                <div class="icon"><i class="fa-solid fa-cubes"></i></div>
+                <h3>Frameworks</h3>
+                <p>Bibliotecas que fornecem a estrutura base para os testes.</p>
+            </div>
+            <div class="tile">
+                <div class="icon"><i class="fa-solid fa-terminal"></i></div>
+                <h3>Scripts</h3>
+                <p>Instruções codificadas para verificar ações repetitivas.</p>
+            </div>
+            <div class="tile">
+                <div class="icon"><i class="fa-solid fa-file-circle-check"></i></div>
+                <h3>Relatórios</h3>
+                <p>Resultados claros (passou/falhou) para análise do time.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 6: Estudo de Caso: E-commerce -->
+<div class="slide-container" id="slide6">
+    <h2 class="slide-title">Estudo de Caso: E-commerce XYZ</h2>
+    <div class="content-area">
+        <div class="two-column">
+            <div>
+                <p><strong>Objetivo:</strong> Testar funcionalidade de busca.</p>
+                <ul class="bullet-list" style="margin-top: 20px;">
+                    <li><i class="fa-solid fa-square-check"></i> Acessa o site e digita "camiseta".</li>
+                    <li><i class="fa-solid fa-square-check"></i> Clica em buscar automaticamente.</li>
+                    <li><i class="fa-solid fa-magnifying-glass"></i> <strong>Verificação:</strong> Confirma se o termo aparece nos resultados.</li>
+                    <li><i class="fa-solid fa-chart-line"></i> <strong>Relatório:</strong> Registra se o fluxo foi concluído com sucesso.</li>
+                </ul>
+            </div>
+            <div class="visual-wrapper">
+                <i class="fa-solid fa-cart-shopping" style="font-size: 180px; color: #2dd4bf; opacity: 0.5;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 7: Pipeline de Versionamento -->
+<div class="slide-container" id="slide7">
+    <h2 class="slide-title">Pipeline de Versionamento</h2>
+    <div class="content-area">
+        <p style="text-align: center;">Um fluxo contínuo que transforma código em realidade:</p>
+        <div class="timeline-layout">
+            <div class="timeline-line"></div>
+            <div class="timeline-item">
+                <div class="timeline-content"><h3>Commit</h3><p>Envio ao repositório</p></div>
+                <div class="timeline-marker"></div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-marker"></div>
+                <div class="timeline-content"><h3>Build</h3><p>Compilação do projeto</p></div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-content"><h3>Testes</h3><p>Verificação de erros</p></div>
+                <div class="timeline-marker"></div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-marker"></div>
+                <div class="timeline-content"><h3>Deploy</h3><p>Publicação final</p></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 8: Versionamento Automático -->
+<div class="slide-container" id="slide8">
+    <h2 class="slide-title">Padrão Semantic Versioning</h2>
+    <div class="content-area">
+        <div class="table-layout">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nível</th>
+                        <th>Definição</th>
+                        <th>Quando Usar?</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Major</strong></td>
+                        <td>Mudanças grandes</td>
+                        <td>Pode quebrar compatibilidade anterior.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Minor</strong></td>
+                        <td>Novas funcionalidades</td>
+                        <td>Adição de funções sem afetar o resto.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Patch</strong></td>
+                        <td>Correções</td>
+                        <td>Apenas pequenos ajustes ou conserto de bugs.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <p style="margin-top: 30px; font-style: italic; color: #94a3b8;">Ferramentas como o "semantic-release" analisam as mensagens de commit automaticamente.</p>
+    </div>
+</div>
+
+<!-- SLIDE 9: O que é Build -->
+<div class="slide-container" id="slide9">
+    <h2 class="slide-title">O Processo de Build</h2>
+    <div class="content-area">
+        <div class="two-column">
+            <div>
+                <p>É o processo de transformar o código-fonte em um programa pronto para ser executado ou distribuído.</p>
+                <ul class="bullet-list" style="margin-top: 25px;">
+                    <li><i class="fa-solid fa-microchip"></i> Compilação do código.</li>
+                    <li><i class="fa-solid fa-link"></i> Junção de arquivos e bibliotecas.</li>
+                    <li><i class="fa-solid fa-box-archive"></i> Otimização e empacotamento.</li>
+                </ul>
+            </div>
+            <div class="visual-wrapper">
+                <i class="fa-solid fa-box-open" style="font-size: 180px; color: #2dd4bf; opacity: 0.5;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 10: Build React + Webpack -->
+<div class="slide-container" id="slide10">
+    <h2 class="slide-title">Estudo de Caso: React + Webpack</h2>
+    <div class="content-area">
+        <div class="two-column">
+            <div>
+                <h3>Otimização de Performance</h3>
+                <p>Uma equipe desenvolveu um site em React e utilizou o Webpack para gerenciar o build.</p>
+                <ul class="bullet-list" style="margin-top: 20px;">
+                    <li><i class="fa-solid fa-compress"></i> Unificação de múltiplos arquivos JS.</li>
+                    <li><i class="fa-solid fa-broom"></i> Remoção de códigos desnecessários.</li>
+                    <li><i class="fa-solid fa-bolt-lightning"></i> Resultado: Site mais rápido e estável.</li>
+                </ul>
+            </div>
+            <div class="visual-wrapper">
+                <i class="fa-brands fa-react" style="font-size: 180px; color: #2dd4bf; opacity: 0.5;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 11: Exemplo Netflix -->
+<div class="slide-container" id="slide11">
+    <div class="content-area" style="text-align: center; height: 100%;">
+        <i class="fa-solid fa-clapperboard" style="font-size: 100px; color: #e50914; margin-bottom: 30px;"></i>
+        <h2 style="font-size: 60px; color: #e50914; margin-bottom: 20px;">Netflix: Microsserviços</h2>
+        <p style="font-size: 26px; max-width: 900px; margin: 0 auto; color: #cbd5e1;">A Netflix utiliza pipelines automatizadas para realizar <strong>múltiplos deploys por dia</strong>.</p>
+        <div style="margin-top: 40px; padding: 30px; background: rgba(229, 9, 20, 0.1); border-radius: 20px; border: 1px solid rgba(229, 9, 20, 0.3);">
+            <p style="margin: 0;">Isso garante que milhões de utilizadores tenham novas funções sem qualquer interrupção do serviço.</p>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 12: Conclusão -->
+<div class="slide-container" id="slide12">
+    <div class="title-layout">
+        <h2 style="font-size: 80px; color: #2dd4bf;">Obrigado!</h2>
+        <p style="max-width: 800px; margin-top: 30px;">Pipelines de versionamento são o coração do desenvolvimento moderno, tornando o ciclo de entrega mais rápido e confiável.</p>
+        <div style="margin-top: 50px; font-weight: 600; font-size: 28px; color: #2dd4bf;">Dúvidas ou Perguntas?</div>
+    </div>
+</div>
+
+<!-- NAVEGAÇÃO -->
+<div class="slide-counter" id="counter">1 / 12</div>
+<div class="controls">
+    <button class="nav-btn" onclick="changeSlide(-1)"><i class="fa-solid fa-arrow-left"></i></button>
+    <button class="nav-btn" onclick="changeSlide(1)"><i class="fa-solid fa-arrow-right"></i></button>
+</div>
+
+<script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide-container');
+    const counter = document.getElementById('counter');
+
+    function changeSlide(direction) {
+        slides[currentSlide].classList.remove('active');
+        currentSlide = (currentSlide + direction + slides.length) % slides.length;
+        slides[currentSlide].classList.add('active');
+        counter.innerText = `${currentSlide + 1} / ${slides.length}`;
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ') changeSlide(1);
+        if (e.key === 'ArrowLeft') changeSlide(-1);
+    });
+
+    // LÓGICA DE DOWNLOAD AUTOMÁTICO
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+        const htmlContent = document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'apresentacao_cicd_automacao.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    });
+</script>
+
+</body>
+</html>
